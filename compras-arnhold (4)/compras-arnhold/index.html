@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="compras-token" content="__TOKEN__">
+<title>Compras Arnhold</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div><small>MERCADO ARNHOLD</small><h1>Compras</h1></div></header>
+<main>
+<nav class="main-nav" aria-label="Telas">
+  <button id="home" aria-current="page">Pedidos</button>
+  <button id="browseSuppliers">Fornecedores</button>
+  <button id="browseProducts">Produtos</button>
+  <button id="browseSales">Vendas</button>
+  <button id="resume" hidden>Voltar ao pedido</button>
+</nav>
+<p id="notice" role="status"></p>
+<section id="homePanel" class="card">
+  <div class="section-heading"><h2>Pedidos de compra</h2><button id="new" class="primary">+ Novo pedido</button></div>
+  <div class="actions">
+    <button id="openOrders">Em aberto</button>
+    <button id="history">Histórico</button>
+  </div>
+  <label>Buscar por fornecedor ou status<input id="historyQuery" type="search"></label>
+  <div id="orders" aria-live="polite"></div>
+</section>
+<section id="catalogPanel" class="card" hidden>
+  <h2 id="catalogTitle"></h2>
+  <label><span id="catalogLabel"></span><input id="catalogQuery" type="search" autocomplete="off"></label>
+  <div id="catalogResults"></div>
+</section>
+<section id="salesPanel" class="card" hidden>
+  <h2>Importar vendas</h2>
+  <form id="salesForm">
+    <label>CSV Vendas Analítico <input id="salesFile" type="file" accept=".csv,text/csv" required></label>
+    <p>Os dias do relatório substituem os mesmos dias já importados.</p>
+    <button id="salesSubmit" class="primary" type="submit">Importar relatório</button>
+  </form>
+  <p id="salesResult" role="status"></p>
+</section>
+<section id="editor" hidden>
+<div class="section-heading"><h2>Pedido de compra</h2><span id="orderStatus"></span></div>
+<nav class="actions" aria-label="Etapas do pedido">
+  <button id="detailsStep">Dados do pedido</button>
+  <button id="itemsStep">Itens do pedido</button>
+</nav>
+<div id="detailsPanel" class="card">
+<section>
+<h2>Fornecedor</h2>
+<label>Nome, código ou CNPJ<input id="supplierQuery" type="search" autocomplete="off" placeholder="Buscar fornecedor"></label>
+<div id="supplierResults" class="results"></div>
+<div id="selectedSupplier"></div>
+<form id="contact" hidden>
+<label>Vendedor<input id="seller" maxlength="120"></label>
+<label>Telefone ou WhatsApp<input id="phone" type="tel" maxlength="60"></label>
+<button type="submit">Salvar contato</button>
+</form>
+</section>
+<label>Entrega prevista<input id="delivery" type="date"></label>
+<label>Prazo de pagamento<input id="payment" maxlength="120" placeholder="Ex. 15 dias"></label>
+<label>Observações<textarea id="notes" rows="3" maxlength="2000"></textarea></label>
+<button id="nextStep" class="primary">Continuar para itens</button>
+</div>
+<div id="itemsPanel" class="columns" hidden>
+<section class="card">
+<h2>Adicionar produto</h2>
+<label><input id="only" type="checkbox" checked> Só deste fornecedor</label>
+<label>Nome, código ou código de barras<input id="productQuery" type="search" autocomplete="off" placeholder="Buscar produto"></label>
+<div id="productResults" class="results"></div>
+<div id="orderSales"></div>
+<form id="line">
+<label>Produto escolhido ou item avulso<input id="name" required maxlength="240"></label>
+<div class="fields">
+<label>Quantidade<input id="qty" required type="text" inputmode="decimal" value="1"></label>
+<label>Unidade<select id="unit"><option>UN</option><option>CX</option><option>FD</option><option>KG</option><option>PC</option><option>L</option></select></label>
+<label>Preço de compra (R$)<input id="price" type="text" inputmode="decimal" placeholder="Opcional"></label>
+</div>
+<button type="submit" id="add" class="primary">Adicionar item</button>
+</form>
+</section>
+<section class="card">
+<h2>Itens adicionados</h2>
+<div id="items"></div>
+<p id="total"></p>
+<div class="actions"><button id="draft">Salvar rascunho</button><button id="finish" class="primary">Concluir pedido</button><button id="summary">Gerar resumo</button></div>
+<label id="summaryLabel" hidden>Resumo para copiar<textarea id="summaryText" rows="8" readonly></textarea></label>
+</section>
+</div>
+</section>
+</main>
+<script src="/app.js"></script>
+</body></html>

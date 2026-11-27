@@ -1,0 +1,30 @@
+COMPRAS ARNHOLD
+
+1. Extraia o ZIP e abra a pasta compras-arnhold no VS Code.
+2. Com Python 3.9 ou mais recente instalado no Windows, abra o terminal
+   nessa pasta e rode: py app.py --rede
+3. No PC, abra http://localhost:8081. No iPad, conectado à mesma rede
+   privada do mercado, abra http://IP-DO-PC:8081 no Safari. O comando
+   ipconfig no PC mostra o Endereço IPv4 da conexão usada no mercado.
+   Se o Firewall do Windows perguntar, permita nas redes privadas.
+4. No Safari do iPad, use Compartilhar > Adicionar à Tela de Início.
+
+No app, busque o fornecedor, adicione os itens e salve o rascunho.
+Sem fornecedor selecionado, a busca usa o catálogo completo.
+Com fornecedor selecionado, desmarque Só deste fornecedor para voltar
+a pesquisar no catálogo completo.
+O campo Produto escolhido ou item avulso também aceita digitação manual.
+
+Pedidos e contatos ficam no arquivo compras.sqlite3, criado na pasta
+do app. Mantenha uma cópia desse arquivo para backup com o app parado.
+O computador precisa ficar ligado durante o uso. Use a opção --rede
+somente na rede interna, pois esta versão não tem login de usuários.
+
+VENDAS E GIRO
+No navegador, abra Vendas > Importar relatório e selecione o CSV Vendas
+Analítico da Telecon. Use Data > Entre e exporte todos os produtos da loja
+para cada período. Toda segunda-feira, importe de segunda até domingo da
+semana anterior. Os dias repetidos são substituídos. O histórico fica no
+mesmo compras.sqlite3 dos pedidos. Preserve esse arquivo ao atualizar.
+Você pode consultar o giro na aba Produtos ou ao selecionar um item do
+pedido. O app indica a última data e avisa se o período estiver incompleto.
