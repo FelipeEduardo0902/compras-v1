@@ -2,18 +2,19 @@
 function el(id) { return document.getElementById(id); }
 function val(id) { return el(id).value.trim(); }
 function say(message) { el('notice').textContent = message; }
-function request(path, body, done, rawFile, finished) {
+function request(path, body, done, rawFile, finished, failed) {
+  var reportError = failed || say;
   var xhr = new XMLHttpRequest();
   xhr.open(body === null ? 'GET' : 'POST', path);
   xhr.onload = function () {
     var response;
     try { response = JSON.parse(xhr.responseText); }
-    catch (error) { say('Resposta inesperada do computador.'); return; }
+    catch (error) { reportError('Resposta inesperada do computador.'); return; }
     if (xhr.status >= 200 && xhr.status < 300) { done(response); }
-    else { say(response.erro || 'Não foi possível concluir.'); }
+    else { reportError(response.erro || 'Não foi possível concluir.'); }
   };
   if (finished) { xhr.onloadend = finished; }
-  xhr.onerror = function () { say('Sem conexão com o computador. Tente novamente.'); };
+  xhr.onerror = function () { reportError('Sem conexão com o computador. Tente novamente.'); };
   if (body !== null) {
     xhr.setRequestHeader('Content-Type', rawFile ? 'application/octet-stream' : 'application/json');
     xhr.setRequestHeader('X-Compras', document.querySelector('meta[name=compras-token]').content);
@@ -53,6 +54,7 @@ function bindSearch(input, output, path, render) {
 }
 var order, chosen, editing, savedOrders = [];
 var listMode = '';
+var historyFolder = null;
 var savedOrderId = null;
 
 var catalogMode = 'suppliers';
@@ -84,7 +86,16 @@ function statusLabel(data) {
 function start(data) {
   order = data || {id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2), supplier: null, items: [], status: 'Rascunho'};
   showPanel('editor', 'home');
+  var closed = order.status === 'Encerrado';
+  if (closed) { el('editor').classList.add('closed-order'); }
+  else { el('editor').classList.remove('closed-order'); }
   el('orderStatus').textContent = statusLabel(order);
+  el('saveFeedback').textContent = '';
+  el('closeOrder').hidden = statusLabel(order) !== 'Em aberto';
+  ['draft', 'finish', 'supplierQuery', 'seller', 'phone', 'productQuery',
+    'name', 'qty', 'unit', 'price', 'add', 'delivery', 'payment', 'notes'].forEach(function (id) {
+    el(id).disabled = closed;
+  });
   el('supplierQuery').value = '';
   el('productQuery').value = '';
   el('supplierResults').textContent = '';
@@ -102,8 +113,8 @@ function start(data) {
 function showSupplier() {
   var supplier = order.supplier;
   el('selectedSupplier').textContent = supplier ? supplier[1] + (supplier[3] ? ' · ' + supplier[3] : '') : '';
-  el('contact').hidden = !supplier;
-  el('only').disabled = !supplier;
+  el('contact').hidden = !supplier || order.status === 'Encerrado';
+  el('only').disabled = !supplier || order.status === 'Encerrado';
   el('seller').value = supplier ? supplier[5] : '';
   el('phone').value = supplier ? supplier[6] : '';
 }
@@ -144,8 +155,10 @@ function showItems() {
     remove.textContent = 'Remover';
     remove.onclick = function () { order.items.splice(i, 1); clearLine(); showItems(); };
     row.appendChild(description);
-    row.appendChild(edit);
-    row.appendChild(remove);
+    if (order.status !== 'Encerrado') {
+      row.appendChild(edit);
+      row.appendChild(remove);
+    }
     target.appendChild(row);
   });
   el('total').textContent = (missing ? 'Subtotal dos itens com preço: ' : 'Total: ') + money(total);
@@ -210,12 +223,25 @@ el('line').onsubmit = function (event) {
   if (editing === null) { order.items.push(item); } else { order.items[editing] = item; }
   clearLine();
   showItems();
+  el('saveFeedback').textContent = '';
   say('Item salvo na lista. Salve o pedido para manter as alterações.');
   el('productQuery').focus();
 };
 function save(status) {
-  if (!order.supplier) { say('Escolha um fornecedor para salvar.'); return; }
-  if (status === 'Em aberto' && !order.items.length) { say('Adicione pelo menos um item.'); return; }
+  var feedback = el('saveFeedback');
+  if (!order.supplier) {
+    feedback.textContent = 'Escolha um fornecedor em Dados do pedido.';
+    return;
+  }
+  if (status !== 'Rascunho' && (val('name') || editing !== null)) {
+    feedback.textContent = 'Salve o item que está no formulário antes de concluir.';
+    return;
+  }
+  if (status !== 'Rascunho' && !order.items.length) {
+    feedback.textContent = 'Toque em Adicionar item antes de concluir o pedido.';
+    return;
+  }
+  feedback.textContent = 'Salvando pedido…';
   var current = order;
   var payload = {
     id: current.id, supplier: current.supplier, items: current.items, status: status,
@@ -223,25 +249,54 @@ function save(status) {
   };
   request('/api/pedidos', payload, function (saved) {
     if (current !== order) { return; }
+    feedback.textContent = '';
     current.status = saved.status;
     el('orderStatus').textContent = statusLabel(saved);
-    if (status === 'Em aberto') {
+    if (status === 'Encerrado') {
+      savedOrderId = saved.id;
+      loadOrders('open', 'Pedido encerrado.');
+    } else if (status === 'Em aberto') {
       savedOrderId = saved.id;
       loadOrders('open', 'Pedido concluído e salvo em Pedidos em aberto.');
     } else {
-      say('Rascunho salvo no computador.');
+      feedback.textContent = 'Rascunho salvo no computador.';
     }
+  }, null, null, function (message) {
+    if (current === order) { feedback.textContent = message; }
   });
 }
 function listOrders() {
   var q = val('historyQuery').toLowerCase();
   var target = el('orders');
+  el('backFolders').hidden = !historyFolder;
+  el('folderTitle').hidden = !historyFolder;
+  el('folderTitle').textContent = historyFolder ? historyFolder[1] : '';
   var visible = savedOrders.filter(function (data) {
     var status = statusLabel(data);
     if (listMode === 'open' && status !== 'Em aberto') { return false; }
+    if (historyFolder && data.supplier[0] !== historyFolder[0]) { return false; }
     return (data.supplier.slice(0, 3).join(' ') + ' ' + status).toLowerCase().indexOf(q) !== -1;
   });
   target.textContent = visible.length ? '' : 'Nenhum pedido encontrado.';
+  if (listMode === 'history' && !historyFolder) {
+    var folders = Object.create(null);
+    visible.forEach(function (data) {
+      var code = data.supplier[0];
+      if (!folders[code]) { folders[code] = {supplier: data.supplier, count: 0}; }
+      folders[code].count++;
+    });
+    Object.keys(folders).sort(function (a, b) {
+      return folders[a].supplier[1].localeCompare(folders[b].supplier[1]);
+    }).forEach(function (code) {
+      var folder = folders[code];
+      result(target, folder.supplier[1], folder.count + ' pedido(s)', function () {
+        historyFolder = folder.supplier;
+        el('historyQuery').value = '';
+        listOrders();
+      });
+    });
+    return;
+  }
   visible.forEach(function (data) {
     result(target, data.supplier[1], statusLabel(data) + ' · ' + data.updated.slice(0, 10).split('-').reverse().join('/') +
       ' · ' + data.items.length + ' item(ns)', function () { say(''); start(data); });
@@ -250,8 +305,19 @@ function listOrders() {
 el('historyQuery').oninput = listOrders;
 el('draft').onclick = function () { save('Rascunho'); };
 el('finish').onclick = function () { save('Em aberto'); };
+el('backFolders').onclick = function () {
+  historyFolder = null;
+  el('historyQuery').value = '';
+  listOrders();
+};
+el('closeOrder').onclick = function () {
+  if (window.confirm('Encerrar este pedido e guardar no histórico do fornecedor?')) {
+    save('Encerrado');
+  }
+};
 function loadOrders(mode, message) {
   var revision = ++orderRequest;
+  historyFolder = null;
   listMode = mode;
   el('openOrders').setAttribute('aria-pressed', String(mode === 'open'));
   el('history').setAttribute('aria-pressed', String(mode === 'history'));

@@ -26,7 +26,7 @@
     <button id="history">Histórico</button>
   </div>
   <label>Buscar por fornecedor ou status<input id="historyQuery" type="search"></label>
-  <div id="orders" aria-live="polite"></div>
+  <button id="backFolders" hidden>Voltar aos fornecedores</button><h3 id="folderTitle" hidden></h3><div id="orders" aria-live="polite"></div>
 </section>
 <section id="catalogPanel" class="card" hidden>
   <h2 id="catalogTitle"></h2>
@@ -44,7 +44,7 @@
 </section>
 <section id="editor" hidden>
 <div class="section-heading"><h2>Pedido de compra</h2><span id="orderStatus"></span></div>
-<nav class="actions" aria-label="Etapas do pedido">
+<nav id="orderSteps" class="actions" aria-label="Etapas do pedido">
   <button id="detailsStep">Dados do pedido</button>
   <button id="itemsStep">Itens do pedido</button>
 </nav>
@@ -66,7 +66,7 @@
 <button id="nextStep" class="primary">Continuar para itens</button>
 </div>
 <div id="itemsPanel" class="columns" hidden>
-<section class="card">
+<section id="addProductPanel" class="card">
 <h2>Adicionar produto</h2>
 <label><input id="only" type="checkbox" checked> Só deste fornecedor</label>
 <label>Nome, código ou código de barras<input id="productQuery" type="search" autocomplete="off" placeholder="Buscar produto"></label>
@@ -86,7 +86,7 @@
 <h2>Itens adicionados</h2>
 <div id="items"></div>
 <p id="total"></p>
-<div class="actions"><button id="draft">Salvar rascunho</button><button id="finish" class="primary">Concluir pedido</button><button id="summary">Gerar resumo</button></div>
+<div id="orderActions" class="actions"><p id="saveFeedback" role="status"></p><button id="draft">Salvar rascunho</button><button id="finish" class="primary">Concluir pedido</button><button id="closeOrder" hidden>Encerrar pedido</button><button id="summary">Gerar resumo</button></div>
 <label id="summaryLabel" hidden>Resumo para copiar<textarea id="summaryText" rows="8" readonly></textarea></label>
 </section>
 </div>

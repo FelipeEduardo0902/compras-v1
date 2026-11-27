@@ -149,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({'ok': True})
             if self.path != '/api/pedidos' or data['supplier'][0] not in suppliers:
                 raise ValueError()
-            if not re.fullmatch(r'[a-z0-9-]{5,100}', data['id']) or data['status'] not in ('Rascunho', 'Em aberto', 'Pedido feito'):
+            if not re.fullmatch(r'[a-z0-9-]{5,100}', data['id']) or data['status'] not in ('Rascunho', 'Em aberto', 'Pedido feito', 'Encerrado'):
                 raise ValueError()
             if not isinstance(data['items'], list) or (data['status'] != 'Rascunho' and not data['items']):
                 raise ValueError()
@@ -160,6 +160,15 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError()
             data['updated'] = datetime.datetime.now().isoformat(timespec='minutes')
             with sqlite3.connect(DB) as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                existing = conn.execute('SELECT body FROM orders WHERE id=?', (data['id'],)).fetchone()
+                previous = json.loads(existing[0]) if existing else {}
+                if previous.get('status') == 'Encerrado':
+                    if data['status'] == 'Encerrado':
+                        return self.json(previous)
+                    return self.json({'erro': 'Este pedido já está encerrado.'}, 409)
+                if data['status'] == 'Encerrado' and previous.get('status') not in ('Em aberto', 'Pedido feito'):
+                    return self.json({'erro': 'Conclua o pedido antes de encerrar.'}, 409)
                 conn.execute('INSERT INTO orders VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',
                              (data['id'], json.dumps(data, ensure_ascii=False)))
             self.json(data)
@@ -168,6 +177,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     host = '0.0.0.0' if '--rede' in os.sys.argv else '127.0.0.1'
-    port = 8081
-    print(f'Compras Arnhold · porta {port}', flush=True)
+    port = 8085
+    print(f'Compras Arnhold · http://localhost:{port}', flush=True)
     ThreadingHTTPServer((host, port), Handler).serve_forever()
